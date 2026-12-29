@@ -7,8 +7,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: ZIP entpacken
-        run: unzip -o 'schulterkueken*.zip'
+      - name: Projekt suchen
+        run: |
+          ls -la
+          for z in *.zip; do
+            [ -f "$z" ] && unzip -o "$z"
+          done
+          DATEI=$(find . -name build.gradle | head -n 1)
+          if [ -z "$DATEI" ]; then
+            echo "::error::Kein build.gradle gefunden. Bitte die ZIP ins Repository hochladen."
+            exit 1
+          fi
+          echo "PROJEKT=$(dirname "$DATEI")" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:
@@ -21,9 +31,10 @@ jobs:
 
       - name: Mod bauen
         run: gradle build
-        working-directory: schulterkueken
+        working-directory: ${{ env.PROJEKT }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: schulterkueken
-          path: schulterkueken/build/libs/*.jar
+          path: ${{ env.PROJEKT }}/build/libs/*.jar
+          
