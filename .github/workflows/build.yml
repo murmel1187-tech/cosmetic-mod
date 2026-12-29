@@ -34,9 +34,11 @@ jobs:
         with:
           gradle-version: 9.2.1
 
-      - name: Mod bauen
-        run: |
-          cd "$PROJEKT"
-          gradle build
-          mkdir -p "$GITHUB_WORKSPACE/fertig"
-          cp build/libs/*.jar
+           - name: Mod bauen
+        run: gradle build
+        working-directory: ${{ env.PROJEKT }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schulterkueken
+          path: ${{ env.PROJEKT }}/build/libs/*.jar
