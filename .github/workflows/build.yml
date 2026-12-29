@@ -16,13 +16,11 @@ jobs:
             exit 1
           fi
           unzip -o "${zips[0]}" -d /tmp/bau
-          find /tmp/bau -type f
           DATEI=$(find /tmp/bau -name build.gradle | head -n 1)
           if [ -z "$DATEI" ]; then
             echo "::error::In der ZIP ist kein build.gradle"
             exit 1
           fi
-          grep "^version" "$DATEI" || true
           echo "PROJEKT=$(dirname "$DATEI")" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
@@ -34,7 +32,7 @@ jobs:
         with:
           gradle-version: 9.2.1
 
-           - name: Mod bauen
+      - name: Mod bauen
         run: gradle build
         working-directory: ${{ env.PROJEKT }}
 
