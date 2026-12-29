@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom-remap' version '1.14-SNAPSHOT'
 }
 
-version = '1.3.0'
+version = '1.7.0'
 group = 'de.schulterkueken'
 
 dependencies {

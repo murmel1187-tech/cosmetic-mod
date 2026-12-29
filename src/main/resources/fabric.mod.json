@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "schulterkueken",
-  "version": "1.3.0",
+  "version": "1.7.0",
   "name": "Schulterküken",
   "description": "Ein Baby-Küken auf deiner Schulter.",
   "environment": "client",
