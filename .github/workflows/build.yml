@@ -7,18 +7,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Projekt suchen
+      - name: Neueste ZIP entpacken
         run: |
-          ls -la
-          for z in *.zip; do
-            [ -f "$z" ] && unzip -o "$z"
-          done
-          DATEI=$(find . -name build.gradle | head -n 1)
-          if [ -z "$DATEI" ]; then
-            echo "::error::Kein build.gradle gefunden. Bitte die ZIP ins Repository hochladen."
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -ne 1 ]; then
+            echo "::error::Es muss genau eine ZIP im Repository liegen, gefunden: ${zips[*]:-keine}"
             exit 1
           fi
-          echo "PROJEKT=$(dirname "$DATEI")" >> "$GITHUB_ENV"
+          unzip -o "${zips[0]}" -d /tmp/bau
 
       - uses: actions/setup-java@v4
         with:
@@ -30,11 +27,13 @@ jobs:
           gradle-version: 9.2.1
 
       - name: Mod bauen
-        run: gradle build
-        working-directory: ${{ env.PROJEKT }}
+        run: |
+          cd /tmp/bau/schulterkueken
+          gradle build
+          mkdir -p "$GITHUB_WORKSPACE/fertig"
+          cp build/libs/*.jar "$GITHUB_WORKSPACE/fertig/"
 
       - uses: actions/upload-artifact@v4
         with:
           name: schulterkueken
-          path: ${{ env.PROJEKT }}/build/libs/*.jar
-          
+          path: fertig/*.jar
