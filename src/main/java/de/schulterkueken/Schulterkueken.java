@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
@@ -30,6 +31,7 @@ public class Schulterkueken implements ClientModInitializer {
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((typ, renderer, helfer, kontext) -> {
             if (renderer instanceof AvatarRenderer<?> spieler) {
                 helfer.register(new KuekenLayer(spieler));
+                helfer.register(new ExtrasLayer(spieler, kontext.bakeLayer(ModelLayers.SALMON)));
             }
         });
     }

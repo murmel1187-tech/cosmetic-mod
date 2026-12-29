@@ -15,6 +15,10 @@ final class Einstellungen {
     static float abstand = 7.5F;   // Pixel von der Körpermitte, 6 bis 10
     static int pause = 7;          // Sekunden zwischen Bewegungen, 2 bis 30
     static boolean blickFolgen = true;
+    static boolean glint = false, regenbogen = false, fluegel = false, tauschen = false, zappeln = true;
+    static int rot = 160, gruen = 80, blau = 255;
+    static float groesse = 1.0F, tempo = 1.0F;
+    static int lachs = 2;          // 0 rechts, 1 links, 2 aus
     static final boolean[] bewegung = {true, true, true, true}; // Hüpfen, Flügel, Drehen, Kopf schief
 
     private static Path datei() {
@@ -31,6 +35,17 @@ final class Einstellungen {
             abstand = Math.max(6.0F, Math.min(10.0F, Float.parseFloat(p.getProperty("abstand", "7.5"))));
             pause = Math.max(2, Math.min(30, Integer.parseInt(p.getProperty("pause", "7"))));
             blickFolgen = Boolean.parseBoolean(p.getProperty("blick", "true"));
+            glint = Boolean.parseBoolean(p.getProperty("glint", "false"));
+            regenbogen = Boolean.parseBoolean(p.getProperty("regenbogen", "false"));
+            fluegel = Boolean.parseBoolean(p.getProperty("fluegel", "false"));
+            tauschen = Boolean.parseBoolean(p.getProperty("tauschen", "false"));
+            zappeln = Boolean.parseBoolean(p.getProperty("zappeln", "true"));
+            rot = Integer.parseInt(p.getProperty("rot", "160"));
+            gruen = Integer.parseInt(p.getProperty("gruen", "80"));
+            blau = Integer.parseInt(p.getProperty("blau", "255"));
+            groesse = Float.parseFloat(p.getProperty("groesse", "1"));
+            tempo = Float.parseFloat(p.getProperty("tempo", "1"));
+            lachs = Math.floorMod(Integer.parseInt(p.getProperty("lachs", "2")), 3);
             for (int i = 0; i < bewegung.length; i++) {
                 bewegung[i] = Boolean.parseBoolean(p.getProperty("bewegung" + i, "true"));
             }
@@ -46,6 +61,17 @@ final class Einstellungen {
         p.setProperty("abstand", "" + abstand);
         p.setProperty("pause", "" + pause);
         p.setProperty("blick", "" + blickFolgen);
+        p.setProperty("glint", "" + glint);
+        p.setProperty("regenbogen", "" + regenbogen);
+        p.setProperty("fluegel", "" + fluegel);
+        p.setProperty("tauschen", "" + tauschen);
+        p.setProperty("zappeln", "" + zappeln);
+        p.setProperty("rot", "" + rot);
+        p.setProperty("gruen", "" + gruen);
+        p.setProperty("blau", "" + blau);
+        p.setProperty("groesse", "" + groesse);
+        p.setProperty("tempo", "" + tempo);
+        p.setProperty("lachs", "" + lachs);
         for (int i = 0; i < bewegung.length; i++) p.setProperty("bewegung" + i, "" + bewegung[i]);
         try (OutputStream out = Files.newOutputStream(datei())) {
             p.store(out, "Schulterkueken");
