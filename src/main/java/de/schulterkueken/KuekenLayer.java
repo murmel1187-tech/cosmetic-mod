@@ -25,21 +25,22 @@ class KuekenLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     /** Maße des neuen Baby-Huhns. Füße stehen bei y = 0, oben ist negativ. */
     private static ModelPart bauen() {
         MeshDefinition mesh = new MeshDefinition();
+        // Beine
         var teil = mesh.getRoot().addOrReplaceChild("kueken", CubeListBuilder.create()
-                // Körper und Schnabel
-                .texOffs(0, 0).addBox(-2, -6, -2, 4, 4, 4)
-                .texOffs(10, 8).addBox(-1, -4, -3, 2, 1, 1)
-                // Beine und Füße
                 .texOffs(0, 2).addBox(-1.5F, -2, 0.5F, 1, 2, 0)
                 .texOffs(0, 0).addBox(-1.5F, 0, -0.5F, 1, 0, 1)
                 .texOffs(2, 2).addBox(0.5F, -2, 0.5F, 1, 2, 0)
                 .texOffs(0, 1).addBox(0.5F, 0, -0.5F, 1, 0, 1),
                 PartPose.ZERO);
-        // Flügel als eigene Teile, damit sie sich am Körper drehen können
-        teil.addOrReplaceChild("fluegel_a", CubeListBuilder.create()
-                .texOffs(4, 8).addBox(-1, 0, -1, 1, 0, 2), PartPose.offset(-2, -4, 0));
-        teil.addOrReplaceChild("fluegel_b", CubeListBuilder.create()
-                .texOffs(6, 8).addBox(0, 0, -1, 1, 0, 2), PartPose.offset(2, -4, 0));
+        // Körper mit Schnabel, Drehpunkt in der Würfelmitte
+        var koerper = teil.addOrReplaceChild("koerper", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-2, -2, -2, 4, 4, 4)
+                .texOffs(10, 8).addBox(-1, 0, -3, 2, 1, 1),
+                PartPose.offset(0, -4, 0));
+        koerper.addOrReplaceChild("fluegel_a", CubeListBuilder.create()
+                .texOffs(4, 8).addBox(-1, 0, -1, 1, 0, 2), PartPose.offset(-2, 0, 0));
+        koerper.addOrReplaceChild("fluegel_b", CubeListBuilder.create()
+                .texOffs(6, 8).addBox(0, 0, -1, 1, 0, 2), PartPose.offset(2, 0, 0));
         return LayerDefinition.create(mesh, 16, 16).bakeRoot().getChild("kueken");
     }
 
@@ -47,27 +48,51 @@ class KuekenLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     public void submit(PoseStack pose, SubmitNodeCollector collector, int licht, AvatarRenderState state,
                        float yRot, float xRot) {
         var spieler = Minecraft.getInstance().player;
-        var textur = Texturen.IDS[Schulterkueken.variante];
-        if (Schulterkueken.seite == 2 || textur == null || spieler == null
+        var textur = Texturen.IDS[Einstellungen.farbe];
+        if (Einstellungen.seite == 2 || textur == null || spieler == null
                 || state.id != spieler.getId() || state.isInvisible) return;
 
-        boolean links = Schulterkueken.seite == 1;
+        boolean links = Einstellungen.seite == 1;
         ModelPart arm = links ? getParentModel().leftArm : getParentModel().rightArm;
         float hoehe = arm.y - 2.0F;                        // Oberkante der Schulter (auch beim Ducken)
         if (!state.chestEquipment.isEmpty()) hoehe -= 1.0F; // über der Rüstung sitzen
 
-        // Alle 7 Sekunden zwei kleine Hüpfer (je 8 Ticks)
-        float zeit = state.ageInTicks % 140.0F;
-        float sprung = zeit < 16.0F ? Math.abs((float) Math.sin(zeit / 8.0F * Math.PI)) : 0.0F;
-        // Flügel: beim Hüpfen und zwischendurch einmal kurz (Ticks 75 bis 90)
-        boolean wackeln = zeit < 16.0F || (zeit >= 75.0F && zeit < 90.0F);
+        // Ab und zu eine Bewegung, zufällig aus den eingeschalteten
+        float dauer = 24.0F;
+        float laenge = Einstellungen.pause * 20.0F;
+        float zeit = state.ageInTicks % laenge;
+        int runde = (int) (state.ageInTicks / laenge);
+        int[] an = new int[4];
+        int anzahl = 0;
+        for (int i = 0; i < 4; i++) {
+            if (Einstellungen.bewegung[i]) an[anzahl++] = i;
+        }
+        int aktion = -1;
+        if (anzahl > 0 && zeit < dauer) aktion = an[new java.util.Random(runde * 31L + 7).nextInt(anzahl)];
+        float anteil = zeit / dauer; // 0 bis 1
+        float bogen = (float) Math.sin(anteil * Math.PI);
+
+        float sprung = aktion == 0 ? Math.abs((float) Math.sin(anteil * 2 * Math.PI)) : 0.0F;
+        boolean wackeln = aktion == 1 || (aktion == 0 && Einstellungen.bewegung[1]);
         float fluegel = wackeln ? Math.abs((float) Math.sin(state.ageInTicks * 1.2F)) * 1.1F : 0.0F;
-        kueken.getChild("fluegel_a").zRot = fluegel;
-        kueken.getChild("fluegel_b").zRot = -fluegel;
+        float drehung = aktion == 2 ? anteil * (float) (2 * Math.PI) : 0.0F;
+        float schief = aktion == 3 ? bogen * 0.35F : 0.0F;
+
+        // Blickrichtung: yRot/xRot sind die Kopfdrehung des Spielers in Grad
+        float blickY = Einstellungen.blickFolgen ? yRot * (float) (Math.PI / 180) : 0.0F;
+        float blickX = Einstellungen.blickFolgen
+                ? Math.max(-40.0F, Math.min(40.0F, xRot)) * (float) (Math.PI / 180) : 0.0F;
+
+        kueken.yRot = blickY + drehung;
+        ModelPart koerper = kueken.getChild("koerper");
+        koerper.xRot = blickX;
+        koerper.zRot = schief;
+        koerper.getChild("fluegel_a").zRot = fluegel;
+        koerper.getChild("fluegel_b").zRot = -fluegel;
         hoehe -= sprung * 2.0F; // oben ist negativ
 
         pose.pushPose();
-        pose.translate((links ? 6.0F : -6.0F) / 16.0F, hoehe / 16.0F, 0.0F);
+        pose.translate((links ? Einstellungen.abstand : -Einstellungen.abstand) / 16.0F, hoehe / 16.0F, 0.0F);
         // Spieler werden mit 0,9375 gezeichnet: ausgleichen, damit das Küken 1:1 groß ist
         pose.scale(1.0F / 0.9375F, 1.0F / 0.9375F, 1.0F / 0.9375F);
         collector.submitModelPart(kueken, pose, RenderTypes.entityCutoutNoCull(textur),

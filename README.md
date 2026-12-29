@@ -9,8 +9,7 @@
 Fabric Loader und Fabric API für 1.21.11 installieren, die JAR in `mods` legen.
 
 ## Tasten
-- K: rechte Schulter / linke Schulter / aus
-- J: Farbe (gemäßigt, warm, kalt)
+- K: Cosmetic-Menü (Schulter, Farbe, Abstand, Blick, Bewegungen)
 
 Beim ersten Start lädt die Mod einmalig den offiziellen 26.1-Client von Mojang (Internet nötig),
 kopiert die drei Küken-Texturen nach `config/schulterkueken` und löscht den Rest.
